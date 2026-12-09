@@ -33,8 +33,8 @@ export function unlockProctoringAudio(
 }
 
 /**
- * Plays a crisp, subtle two-tone alert chime synthesized with Web Audio API
- * (zero external MP3 assets required).
+ * Plays a soft, warm two-note sine notification chime via Web Audio API
+ * without harsh buzzing or external audio assets.
  */
 export function playViolationChime(
   ctxRef: React.MutableRefObject<AudioContext | null>,
@@ -45,28 +45,28 @@ export function playViolationChime(
   const scheduleNotes = () => {
     try {
       const now = ctx.currentTime;
-      const tones = [
-        { freq: 880, start: 0, duration: 0.12 },
-        { freq: 1174.66, start: 0.13, duration: 0.18 },
+      const notes = [
+        { freq: 523.25, start: 0, duration: 0.22 },
+        { freq: 659.25, start: 0.14, duration: 0.28 },
       ];
 
-      for (const tone of tones) {
+      for (const note of notes) {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(tone.freq, now + tone.start);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(note.freq, now + note.start);
 
-        gain.gain.setValueAtTime(0.0001, now + tone.start);
-        gain.gain.exponentialRampToValueAtTime(0.14, now + tone.start + 0.02);
+        gain.gain.setValueAtTime(0.0001, now + note.start);
+        gain.gain.exponentialRampToValueAtTime(0.06, now + note.start + 0.04);
         gain.gain.exponentialRampToValueAtTime(
           0.0001,
-          now + tone.start + tone.duration,
+          now + note.start + note.duration,
         );
 
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(now + tone.start);
-        osc.stop(now + tone.start + tone.duration + 0.01);
+        osc.start(now + note.start);
+        osc.stop(now + note.start + note.duration + 0.02);
       }
     } catch {
       // Ignore transient Web Audio scheduling errors

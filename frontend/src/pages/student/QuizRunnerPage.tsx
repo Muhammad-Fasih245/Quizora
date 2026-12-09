@@ -809,24 +809,24 @@ export const QuizRunnerPage: React.FC = () => {
         }}
       />
 
-      {/* High-Contrast Out-of-Compliance Progressive Countdown Overlay */}
+      {/* Soft Bubbly Proctoring Focus Overlay */}
       {isProctored && isOutOfCompliance && !submitting && (
         <div
-          className="fixed inset-0 z-50 bg-[#0b0d0f]/95 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-md flex items-center justify-center p-4"
           role="alertdialog"
           aria-modal="true"
           aria-labelledby="proctoring-countdown-title"
         >
-          <div className="bg-[#14171a] border border-rose-500/40 rounded-3xl max-w-md w-full p-6 sm:p-7 text-center text-white shadow-2xl space-y-5">
-            {/* Live Circular SVG Countdown Ring */}
-            <div className="relative mx-auto h-28 w-28 flex items-center justify-center">
-              <svg className="h-28 w-28 -rotate-90" viewBox="0 0 100 100">
+          <div className="bg-white rounded-[32px] max-w-md w-full p-7 sm:p-8 text-center shadow-[0_24px_60px_rgba(15,23,42,0.16)] border border-black/[0.06] space-y-6">
+            {/* Smooth Circular Countdown Ring */}
+            <div className="relative mx-auto h-24 w-24 flex items-center justify-center">
+              <svg className="h-24 w-24 -rotate-90" viewBox="0 0 100 100">
                 <circle
                   cx="50"
                   cy="50"
                   r="42"
                   fill="none"
-                  stroke="rgba(255,255,255,0.12)"
+                  stroke="rgba(148, 163, 184, 0.24)"
                   strokeWidth="7"
                 />
                 <circle
@@ -834,7 +834,7 @@ export const QuizRunnerPage: React.FC = () => {
                   cy="50"
                   r="42"
                   fill="none"
-                  stroke={remainingCountdownSeconds <= 5 ? '#f43f5e' : '#f59e0b'}
+                  stroke={remainingCountdownSeconds <= 5 ? '#e11d48' : '#f59e0b'}
                   strokeWidth="7"
                   strokeLinecap="round"
                   strokeDasharray={2 * Math.PI * 42}
@@ -844,57 +844,70 @@ export const QuizRunnerPage: React.FC = () => {
                   className="transition-all duration-500"
                 />
               </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span
-                  className={`text-3xl font-extrabold tabular-nums leading-none ${
-                    remainingCountdownSeconds <= 5
-                      ? 'text-rose-400'
-                      : 'text-amber-300'
-                  }`}
-                >
+              <div className="absolute inset-0 flex items-center justify-center">
+                <span className="text-2xl font-extrabold text-neutral-950 tabular-nums">
                   {remainingCountdownSeconds}s
-                </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 mt-1">
-                  Remaining
                 </span>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-400">
-                <AlertTriangle className="h-4 w-4" />
-                <span>Proctoring Violation Active</span>
-              </div>
               <h2
                 id="proctoring-countdown-title"
-                className="text-xl font-extrabold tracking-tight text-white"
+                className="text-xl font-extrabold tracking-tight text-neutral-950"
               >
-                Return &amp; Re-enter Fullscreen
+                Resume Exam Session
               </h2>
-              <p className="text-xs text-neutral-300 leading-relaxed">
+              <p className="text-xs sm:text-sm text-neutral-500 leading-relaxed max-w-xs mx-auto">
                 {activeViolationReason === 'TAB_SWITCH'
-                  ? 'Exam tab lost visibility. Continuous absence escalates violations automatically.'
+                  ? 'You navigated away from the exam tab. Return to fullscreen to continue.'
                   : activeViolationReason === 'WINDOW_BLUR'
-                    ? 'Exam window lost focus. Refocus immediately and restore fullscreen.'
-                    : 'Fullscreen mode is required for this Proctored Exam.'}
+                    ? 'Focus shifted outside the assessment window. Re-enter fullscreen to continue.'
+                    : 'Fullscreen mode is required while taking this exam.'}
               </p>
             </div>
 
-            <div className="rounded-2xl bg-rose-500/15 border border-rose-500/35 px-4 py-3 text-xs sm:text-sm font-bold text-rose-200 tabular-nums">
-              Strike {Math.min(violationCount, violationThreshold)} of{' '}
-              {violationThreshold} —{' '}
-              {violationCount >= violationThreshold
-                ? 'Locking and submitting exam...'
-                : `Next strike in ${secondsUntilNextStrike}s`}
+            {/* Clean Segmented Strike Indicator */}
+            <div className="q-surface-soft rounded-2xl p-4 space-y-2.5">
+              <div className="flex items-center justify-between text-xs tabular-nums">
+                <span className="font-bold text-neutral-900">
+                  Strike {Math.min(violationCount, violationThreshold)} of{' '}
+                  {violationThreshold}
+                </span>
+                <span className="font-semibold text-rose-600">
+                  {violationCount >= violationThreshold
+                    ? 'Submitting assessment...'
+                    : `Next strike in ${secondsUntilNextStrike}s`}
+                </span>
+              </div>
+
+              <div
+                className="grid gap-2"
+                style={{
+                  gridTemplateColumns: `repeat(${Math.max(1, violationThreshold)}, minmax(0, 1fr))`,
+                }}
+              >
+                {Array.from({ length: violationThreshold }).map((_, idx) => {
+                  const activeStrike = idx < violationCount;
+                  return (
+                    <div
+                      key={idx}
+                      className={`h-2 rounded-full transition-colors ${
+                        activeStrike ? 'bg-rose-500' : 'bg-slate-100 border border-black/[0.05]'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
             </div>
 
             <button
               type="button"
               onClick={() => void enterFullscreen()}
-              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold shadow-lg transition-colors"
+              className="q-accent-btn w-full py-3.5 px-6 text-sm font-bold shadow-sm inline-flex items-center justify-center gap-2"
             >
               <Maximize2 className="h-4 w-4" />
-              <span>Re-enter Fullscreen &amp; Resume Exam</span>
+              <span>Resume Exam in Fullscreen</span>
             </button>
           </div>
         </div>

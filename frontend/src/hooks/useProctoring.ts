@@ -191,8 +191,8 @@ export function useProctoring({
         const label = formatEventLabel(eventType);
         setWarningBanner(
           reached
-            ? `PROCTORING LOCKDOWN (${data.violation_count}/${effectiveThreshold}): ${label}. Maximum integrity violations reached — automatically submitting exam for review.`
-            : `PROCTORING WARNING (${data.violation_count}/${effectiveThreshold}): ${label}. Return immediately to avoid additional strikes.`,
+            ? `Integrity Lockdown (${data.violation_count}/${effectiveThreshold}): ${label}. Your exam has been submitted for instructor review.`
+            : `Focus Notice (${data.violation_count}/${effectiveThreshold}): ${label}. Stay in fullscreen on this exam tab.`,
         );
 
         const payload: ViolationPayload = {
@@ -249,27 +249,27 @@ export function useProctoring({
 
       if (
         typeof document !== 'undefined' &&
-        !document.title.includes('RETURN TO EXAM') &&
-        !document.title.includes('EXAM LOCKING SOON')
+        !document.title.includes('Return to Exam') &&
+        !document.title.includes('Action Required')
       ) {
         originalTitleRef.current = document.title || 'Quizora';
       }
 
       if (typeof document !== 'undefined') {
-        document.title = `⚠️ (${PROGRESSIVE_COUNTDOWN_SECONDS}s) RETURN TO EXAM`;
+        document.title = `(${PROGRESSIVE_COUNTDOWN_SECONDS}s) Return to Exam — Quizora`;
       }
 
-      // Immediate chime at 0s + repeating 2.5s Web Audio alert cue
+      // Immediate soft chime at 0s + repeating 3.5s cue while away
       playViolationChime(audioCtxRef);
       audioIntervalRef.current = window.setInterval(() => {
         if (!isOutRef.current || lockedDownRef.current) return;
         playViolationChime(audioCtxRef);
-      }, 2500);
+      }, 3500);
 
       // Immediate 0s strike log
       void sendViolationLog(eventType, 0);
 
-      // Progressive 1-second timer handling title flashing + 5s & 10s violation ticks
+      // Progressive 1-second timer handling title indicator + 5s & 10s violation ticks
       countdownIntervalRef.current = window.setInterval(() => {
         if (!isOutRef.current || lockedDownRef.current) return;
 
@@ -284,8 +284,8 @@ export function useProctoring({
         flashOddRef.current = !flashOddRef.current;
         if (typeof document !== 'undefined') {
           document.title = flashOddRef.current
-            ? `🚨 (${remaining}s) EXAM LOCKING SOON`
-            : `⚠️ (${remaining}s) RETURN TO EXAM`;
+            ? `(${remaining}s) Action Required — Quizora`
+            : `(${remaining}s) Return to Exam — Quizora`;
         }
 
         if (
@@ -333,8 +333,8 @@ export function useProctoring({
 
     if (
       typeof document !== 'undefined' &&
-      !document.title.includes('RETURN TO EXAM') &&
-      !document.title.includes('EXAM LOCKING SOON')
+      !document.title.includes('Return to Exam') &&
+      !document.title.includes('Action Required')
     ) {
       originalTitleRef.current = document.title || 'Quizora';
     }
