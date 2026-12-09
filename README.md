@@ -127,13 +127,6 @@ cd backend
 npm run seed
 ```
 
-#### Seeded Accounts
-
-| Role | Email | Password |
-| --- | --- | --- |
-| Admin | `admin@quizora.edu` | `Admin@123` |
-| Instructor | `instructor@quizora.edu` | `Instructor@123` |
-| Student | `student@quizora.edu` | `Student@123` |
 
 ### 4. Run the Project
 
