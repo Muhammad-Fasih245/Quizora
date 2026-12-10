@@ -1,0 +1,10 @@
+# Use this workspace to collaborate
+workspace:
+  id: bec23482-e2ff-4467-a554-964adac07eee
+
+localResources:
+  specs:
+    - ../postman/specs/Quizzora API/Quizzora API.json
+resourceNameMappings:
+  specs:
+    - ../postman/specs/Quizzora API/Quizzora API.json: Quizzora API

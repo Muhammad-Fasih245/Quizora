@@ -1,0 +1,1443 @@
+{
+  "info": {
+    "_postman_id": "9f3d8a22-6e1b-4c51-9a14-7c01f1f92a01",
+    "name": "Quizora API Suite",
+    "description": "End-to-end API test suite for the Quizora NestJS backend and FastAPI Random Forest AI microservice covering RBAC authentication, admin course allotment, instructor ownership scoping, 3-strike progressive proctoring & two-tier review, ML metrics, and negative security edge cases.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "aiUrl",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "studentToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "instructorToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "categoryId",
+      "value": "34dc401c-95f0-4cb7-9329-c02fde23835d",
+      "type": "string"
+    },
+    {
+      "key": "secondCategoryId",
+      "value": "e1e07b84-7088-4e39-9940-cd5c689ec444",
+      "type": "string"
+    },
+    {
+      "key": "thirdCategoryId",
+      "value": "f023b2ce-c9e2-4e33-bca2-689cb53399f8",
+      "type": "string"
+    },
+    {
+      "key": "instructorId",
+      "value": "638009e6-2b9e-4cb8-a80f-d2fb88b30a06",
+      "type": "string"
+    },
+    {
+      "key": "quizId",
+      "value": "6ff829e7-6e27-4997-bd66-b905d10bd226",
+      "type": "string"
+    },
+    {
+      "key": "attemptId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "submitAnswersJson",
+      "value": "[]",
+      "type": "string"
+    },
+    {
+      "key": "studentDepartment",
+      "value": "Computer Science",
+      "type": "string"
+    },
+    {
+      "key": "adminEmail",
+      "value": "f@gmail.com",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "123456",
+      "type": "string"
+    },
+    {
+      "key": "instructorEmail",
+      "value": "Abd.@quizora.edu.pk",
+      "type": "string"
+    },
+    {
+      "key": "instructorPassword",
+      "value": "123456",
+      "type": "string"
+    },
+    {
+      "key": "studentEmail",
+      "value": "MU@gmail.com",
+      "type": "string"
+    },
+    {
+      "key": "studentPassword",
+      "value": "123456",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Auth & Profile",
+      "item": [
+        {
+          "name": "Login - Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin login returns 200/201 with JWT', function () {",
+                  "  pm.expect([200, 201]).to.include(pm.response.code);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.expect(data.user.role).to.eql('ADMIN');",
+                  "  pm.collectionVariables.set('token', data.access_token);",
+                  "  pm.collectionVariables.set('adminToken', data.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login - Instructor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Instructor login returns 200/201 with allotted courses', function () {",
+                  "  pm.expect([200, 201]).to.include(pm.response.code);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.expect(data.user.role).to.eql('INSTRUCTOR');",
+                  "  pm.collectionVariables.set('token', data.access_token);",
+                  "  pm.collectionVariables.set('instructorToken', data.access_token);",
+                  "  pm.collectionVariables.set('instructorId', data.user.user_id);",
+                  "  if (Array.isArray(data.user.assignedCategories) && data.user.assignedCategories.length > 0) {",
+                  "    pm.collectionVariables.set('categoryId', data.user.assignedCategories[0].category_id);",
+                  "    if (data.user.assignedCategories[1]) {",
+                  "      pm.collectionVariables.set('secondCategoryId', data.user.assignedCategories[1].category_id);",
+                  "    }",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{instructorEmail}}\",\n  \"password\": \"{{instructorPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login - Student",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student login returns 200/201 with JWT', function () {",
+                  "  pm.expect([200, 201]).to.include(pm.response.code);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.expect(data.user.role).to.eql('STUDENT');",
+                  "  pm.collectionVariables.set('token', data.access_token);",
+                  "  pm.collectionVariables.set('studentToken', data.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Current Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Profile returns 200 OK with valid user JSON', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data).to.have.property('user_id');",
+                  "  pm.expect(data).to.have.property('email');",
+                  "  pm.expect(data.role).to.eql('STUDENT');",
+                  "  if (data.department) {",
+                  "    pm.collectionVariables.set('studentDepartment', data.department);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "profile"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Update profile returns 200 OK with updated user JSON', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data).to.have.property('user_id');",
+                  "  pm.expect(data.department).to.eql(pm.collectionVariables.get('studentDepartment'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"department\": \"{{studentDepartment}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "profile"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Admin Governance & Course Allotment",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('token', pm.collectionVariables.get('adminToken'));"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Allot Instructor Courses (1-2 Valid)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Valid instructor course allotment returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.assignedCategories).to.be.an('array');",
+                  "  pm.expect(data.assignedCategories.length).to.be.at.least(1);",
+                  "  pm.expect(data.assignedCategories.length).to.be.at.most(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryIds\": [\n    \"{{categoryId}}\",\n    \"{{secondCategoryId}}\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/{{instructorId}}/courses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{instructorId}}",
+                "courses"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Escalated Attempts (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin escalated attempts returns 200 OK array', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attempts/admin/escalated",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attempts",
+                "admin",
+                "escalated"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Instructor Courses & Question Bank",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('token', pm.collectionVariables.get('instructorToken'));"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Get Allotted Categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Instructor sees only allotted courses', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data).to.be.an('array').and.not.empty;",
+                  "  pm.expect(data.length).to.be.at.most(2);",
+                  "  const allowed = [pm.collectionVariables.get('categoryId'), pm.collectionVariables.get('secondCategoryId')];",
+                  "  data.forEach(function (cat) {",
+                  "    pm.expect(allowed).to.include(cat.category_id);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Scoped Question Bank",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Instructor questions are strictly scoped to allotted categories', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.items).to.be.an('array');",
+                  "  const allowed = [pm.collectionVariables.get('categoryId'), pm.collectionVariables.get('secondCategoryId')];",
+                  "  data.items.forEach(function (q) {",
+                  "    pm.expect(allowed).to.include(q.category_id);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/questions?limit=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "questions"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "25"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Instructor Managed Quizzes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Managed quizzes belong strictly to current instructor', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.items).to.be.an('array').and.not.empty;",
+                  "  const instId = pm.collectionVariables.get('instructorId');",
+                  "  data.items.forEach(function (qz) {",
+                  "    pm.expect(qz.instructor_id).to.eql(instId);",
+                  "  });",
+                  "  const proctored = data.items.find(function (qz) {",
+                  "    return qz.is_published && qz.mode === 'PROCTORED_EXAM';",
+                  "  });",
+                  "  if (proctored) {",
+                  "    pm.collectionVariables.set('quizId', proctored.quiz_id);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/quizzes/manage?limit=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "quizzes",
+                "manage"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "25"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Quizzes, Proctoring & Two-Tier Review",
+      "item": [
+        {
+          "name": "Start Quiz Attempt",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.collectionVariables.get('studentToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Start quiz creates IN_PROGRESS attempt with unique questions', function () {",
+                  "  pm.expect([200, 201]).to.include(pm.response.code);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.attempt.attempt_id).to.be.a('string').and.not.empty;",
+                  "  pm.expect(data.questions).to.be.an('array').and.not.empty;",
+                  "  const ids = data.questions.map(function (q) { return q.question_id; });",
+                  "  pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "  pm.collectionVariables.set('attemptId', data.attempt.attempt_id);",
+                  "  const answersPayload = data.questions.map(function (q) {",
+                  "    return {",
+                  "      question_id: q.question_id,",
+                  "      selected_option_id: q.options && q.options[0] ? q.options[0].option_id : null,",
+                  "      time_spent_seconds: 5",
+                  "    };",
+                  "  });",
+                  "  pm.collectionVariables.set('submitAnswersJson', JSON.stringify(answersPayload));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attempts/start/{{quizId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attempts",
+                "start",
+                "{{quizId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Log Proctoring Violation #1 (TAB_SWITCH)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.collectionVariables.get('studentToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Violation #1 increments violation_count to 1', function () {",
+                  "  pm.expect([200, 201]).to.include(pm.response.code);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.violation_count).to.eql(1);",
+                  "  pm.expect(data.thresholdReached).to.eql(false);",
+                  "  pm.expect(data.remainingStrikes).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attemptId\": \"{{attemptId}}\",\n  \"eventType\": \"TAB_SWITCH\",\n  \"elapsedOutsideSeconds\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/proctoring/log",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proctoring",
+                "log"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Log Proctoring Violation #2 (PROLONGED_ABSENCE_5S)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.collectionVariables.get('studentToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Violation #2 increments violation_count to 2', function () {",
+                  "  pm.expect([200, 201]).to.include(pm.response.code);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.violation_count).to.eql(2);",
+                  "  pm.expect(data.remainingStrikes).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attemptId\": \"{{attemptId}}\",\n  \"eventType\": \"PROLONGED_ABSENCE_5S\",\n  \"elapsedOutsideSeconds\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/proctoring/log",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proctoring",
+                "log"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Log Proctoring Violation #3 (PROLONGED_ABSENCE_10S)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.collectionVariables.get('studentToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Violation #3 reaches threshold and sets remainingStrikes to 0', function () {",
+                  "  pm.expect([200, 201]).to.include(pm.response.code);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.violation_count).to.eql(3);",
+                  "  pm.expect(data.thresholdReached).to.eql(true);",
+                  "  pm.expect(data.remainingStrikes).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attemptId\": \"{{attemptId}}\",\n  \"eventType\": \"PROLONGED_ABSENCE_10S\",\n  \"elapsedOutsideSeconds\": 10\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/proctoring/log",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proctoring",
+                "log"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Submit Flagged Attempt (Withheld)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.collectionVariables.get('studentToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Submitted 3-strike attempt is withheld as FLAGGED_FOR_INSTRUCTOR', function () {",
+                  "  pm.expect([200, 201]).to.include(pm.response.code);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.status).to.eql('FLAGGED_FOR_INSTRUCTOR');",
+                  "  pm.expect(data.is_result_released).to.eql(false);",
+                  "  pm.expect(data.score).to.be.null;",
+                  "  pm.expect(data.percentage).to.be.null;",
+                  "  pm.expect(data.passed).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": {{submitAnswersJson}},\n  \"auto_submitted\": true,\n  \"autoSubmittedDueToViolation\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/attempts/{{attemptId}}/submit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attempts",
+                "{{attemptId}}",
+                "submit"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verify Withheld PDF Blocked (403)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.collectionVariables.get('studentToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Withheld PDF returns 403 Forbidden', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(JSON.stringify(data)).to.include('Result is withheld pending integrity review');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attempts/{{attemptId}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attempts",
+                "{{attemptId}}",
+                "pdf"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Instructor Flagged Reviews",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.collectionVariables.get('instructorToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Instructor flagged queue contains the withheld attempt', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data).to.be.an('array');",
+                  "  const targetId = pm.collectionVariables.get('attemptId');",
+                  "  const found = data.find(function (item) { return item.attempt_id === targetId; });",
+                  "  pm.expect(found).to.not.be.undefined;",
+                  "  pm.expect(found.status).to.eql('FLAGGED_FOR_INSTRUCTOR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attempts/instructor/flagged",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attempts",
+                "instructor",
+                "flagged"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Instructor Review (Escalate to Admin)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.collectionVariables.get('instructorToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Instructor escalation moves attempt to ESCALATED_TO_ADMIN', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.status).to.eql('ESCALATED_TO_ADMIN');",
+                  "  pm.expect(data.is_result_released).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"ESCALATE\",\n  \"note\": \"Postman test verification: sustained 10s tab absence\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/attempts/instructor/{{attemptId}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attempts",
+                "instructor",
+                "{{attemptId}}",
+                "review"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin Final Review (Invalidate Escalated Attempt)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.collectionVariables.get('adminToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin invalidates escalated attempt cleanly', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.status).to.eql('INVALIDATED');",
+                  "  pm.expect(data.score).to.eql(0);",
+                  "  pm.expect(data.passed).to.eql(false);",
+                  "  pm.expect(data.is_result_released).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"INVALIDATE\",\n  \"note\": \"Postman automated verification completed\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/attempts/admin/{{attemptId}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attempts",
+                "admin",
+                "{{attemptId}}",
+                "review"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - AI Microservice (FastAPI)",
+      "item": [
+        {
+          "name": "Get Random Forest Model Metrics (FastAPI)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('FastAPI model metrics returns 200 OK with full evaluation metrics', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data).to.have.property('accuracy');",
+                  "  pm.expect(data).to.have.property('precision');",
+                  "  pm.expect(data).to.have.property('recall');",
+                  "  pm.expect(data).to.have.property('f1_score');",
+                  "  pm.expect(data.confusion_matrix).to.be.an('array').with.lengthOf(3);",
+                  "  pm.expect(data.labels).to.eql(['EASY', 'MEDIUM', 'HARD']);",
+                  "  pm.expect(data.feature_importances).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{aiUrl}}/ai/model-metrics",
+              "host": [
+                "{{aiUrl}}"
+              ],
+              "path": [
+                "ai",
+                "model-metrics"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Predict Question Difficulty (FastAPI)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('FastAPI predict-difficulty classifies HARD drift cleanly', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.predictions).to.be.an('array').with.lengthOf(1);",
+                  "  pm.expect(data.predictions[0].ai_predicted_difficulty).to.eql('HARD');",
+                  "  pm.expect(data.predictions[0].is_drift).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"questions\": [\n    {\n      \"question_id\": \"q-sample-1\",\n      \"declared_difficulty\": \"EASY\",\n      \"error_rate\": 0.81,\n      \"normalized_time\": 0.85,\n      \"skip_rate\": 0.25,\n      \"discrimination_index\": 0.38,\n      \"attempt_count\": 20\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{aiUrl}}/ai/predict-difficulty",
+              "host": [
+                "{{aiUrl}}"
+              ],
+              "path": [
+                "ai",
+                "predict-difficulty"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Student AI Recommendations (NestJS)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.collectionVariables.get('studentToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student AI recommendations returns 200 OK with mastery insights', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.mastery_threshold).to.eql(75);",
+                  "  pm.expect(data.category_mastery).to.be.an('array');",
+                  "  pm.expect(data.weak_topic_insights).to.be.an('array');",
+                  "  pm.expect(data.recommendations).to.be.an('array');",
+                  "  pm.expect(data.recommended_question_ids).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ai/recommendations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ai",
+                "recommendations"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get AI Model Metrics Proxy (NestJS)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.collectionVariables.get('adminToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('NestJS /ai/metrics proxies live Random Forest metrics', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data).to.have.property('accuracy');",
+                  "  pm.expect(data).to.have.property('confusion_matrix');",
+                  "  pm.expect(data.source).to.eql('python-ml');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ai/metrics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ai",
+                "metrics"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Negative & Security Edge Cases",
+      "item": [
+        {
+          "name": "Register Invalid Email & Short Password (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid registration payload returns 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Invalid Test\",\n  \"email\": \"invalid-email\",\n  \"password\": \"123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Allot 3 Courses Exceeding Max Limit (400)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.collectionVariables.get('adminToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Assigning 3 categories to instructor returns 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryIds\": [\n    \"{{categoryId}}\",\n    \"{{secondCategoryId}}\",\n    \"{{thirdCategoryId}}\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/{{instructorId}}/courses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{instructorId}}",
+                "courses"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Access Managed Quizzes Without Auth (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Missing Bearer token returns 401 Unauthorized', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/quizzes/manage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "quizzes",
+                "manage"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Student Access Admin Escalations (403)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.collectionVariables.get('studentToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student accessing admin escalations returns 403 Forbidden', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attempts/admin/escalated",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attempts",
+                "admin",
+                "escalated"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Non-Existent Quiz (404)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.collectionVariables.get('studentToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Non-existent quiz UUID returns 404 Not Found', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/quizzes/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "quizzes",
+                "00000000-0000-0000-0000-000000000000"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

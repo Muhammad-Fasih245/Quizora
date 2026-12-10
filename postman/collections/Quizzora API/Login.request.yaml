@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/login"
+method: POST
+body:
+  type: json
+  content: '{ "email": "Abd.@quizora.edu.pk", "password": "123456" }'
+order: 1000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      if (pm.response.code >= 200 && pm.response.code < 300) {
+        const data = pm.response.json();
+        if (data.access_token) {
+          pm.collectionVariables.set('token', data.access_token);
+        }
+      }

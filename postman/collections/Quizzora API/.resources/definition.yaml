@@ -1,0 +1,11 @@
+$kind: collection
+variables:
+  baseUrl: ""
+  aiUrl: ""
+  token: ""
+auth:
+  - id: 1af281d8-838d-4114-a4fd-0aee887a838f
+    type: bearer
+    name: Bearer Token
+    credentials:
+      token: "{{token}}"
